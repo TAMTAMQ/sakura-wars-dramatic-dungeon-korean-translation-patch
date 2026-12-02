@@ -3,7 +3,7 @@
   "source_profile_id": "ys9j-rev0-e6cafe64",
   "scope_decision": "DEC-PATCHMAP-001",
   "population_state": "prior_patch_scope_plus_full_nitrofs_image_survey",
-  "record_count": 285,
+  "record_count": 288,
   "records": [
     {
       "id": "nitrofs:CHR/lasboss_prof.NCGR",
@@ -120,10 +120,11 @@
       "first_changed_offset": null,
       "last_changed_offset": null,
       "extraction_status": "pending",
-      "translation_status": "untranslated",
-      "replacement_path": null,
-      "review_status": "untranslated",
-      "scope_origin": "full_nitrofs_image_survey"
+      "translation_status": "translated",
+      "replacement_path": "replacements/cinema/top_emblem_1.bin",
+      "review_status": "complete",
+      "scope_origin": "additional_japanese_graphic_text",
+      "replacement_sha256": "6c913844116b8a8b46f7b694bf5b7b09d3ee97a1123bcd6039c072a14cdea22c"
     },
     {
       "id": "nitrofs:cinema/top_emblem_2.bin",
@@ -180,10 +181,11 @@
       "first_changed_offset": null,
       "last_changed_offset": null,
       "extraction_status": "pending",
-      "translation_status": "untranslated",
-      "replacement_path": null,
-      "review_status": "untranslated",
-      "scope_origin": "full_nitrofs_image_survey"
+      "translation_status": "translated",
+      "replacement_path": "replacements/cinema/top_emblem_4.bin",
+      "review_status": "complete",
+      "scope_origin": "additional_japanese_graphic_text",
+      "replacement_sha256": "f80bf566fb36e88fa0ba0899bfaff35dbd66707c15d621c72b693de02dd41340"
     },
     {
       "id": "nitrofs:cinema/top_place_00.bin",
@@ -5607,10 +5609,11 @@
       "first_changed_offset": null,
       "last_changed_offset": null,
       "extraction_status": "pending",
-      "translation_status": "untranslated",
-      "replacement_path": null,
-      "review_status": "untranslated",
-      "scope_origin": "full_nitrofs_image_survey"
+      "translation_status": "translated",
+      "replacement_path": "replacements/subStatus/top_change_txt.bin",
+      "review_status": "complete",
+      "scope_origin": "additional_japanese_graphic_text",
+      "replacement_sha256": "70e4e8d7bb6ec3fbdf6706dd74e19862fb64362ecb694df538bb07c0b61930a2"
     },
     {
       "id": "nitrofs:EF_STD_075_taicho_FU.ntft",
@@ -5758,6 +5761,73 @@
       "review_status": "complete",
       "replacement_sha256": "d4fe445cd5c246c08aeb83daef414740a2289573213451fda61920440ad4b672",
       "scope_origin": "issue_1_leader_tactic_textures"
+    },
+    {
+      "id": "nitrofs:EF_IJOU_046_kara.nci",
+      "path": "EF_IJOU_046_kara.nci",
+      "file_id": 238,
+      "category": "effect",
+      "asset_kind": "nitro_raw_texture_4bpp",
+      "source_size": 368,
+      "source_sha256": "c20f77adb5e601fa7c8fcfb200b6737f49d2599cba8064d9fa1571dcc00101f2",
+      "prior_target_size": null,
+      "prior_target_sha256": null,
+      "changed_byte_count": null,
+      "changed_run_count": null,
+      "first_changed_offset": null,
+      "last_changed_offset": null,
+      "extraction_status": "pending",
+      "translation_status": "translated",
+      "replacement_path": "battle-miss.4bpp",
+      "review_status": "complete",
+      "replacement_sha256": "c390b27256f6dd73346f195ee0ebc5c3430f7a395a1b4bb0bf31aa7822153b56",
+      "editable_byte_range": [
+        160,
+        368
+      ],
+      "scope_origin": "issue_1_battle_miss_texture"
+    },
+    {
+      "id": "nitrofs:EF_CHR_027_kasumi.ntft",
+      "path": "EF_CHR_027_kasumi.ntft",
+      "file_id": 131,
+      "category": "effect",
+      "asset_kind": "nitro_raw_texture_4bpp",
+      "source_size": 512,
+      "source_sha256": "5eb7e7452b9bf3bc1c5e586d4357a4096ecd520a98355f1f4618af57c91e79fc",
+      "prior_target_size": null,
+      "prior_target_sha256": null,
+      "changed_byte_count": null,
+      "changed_run_count": null,
+      "first_changed_offset": null,
+      "last_changed_offset": null,
+      "extraction_status": "pending",
+      "translation_status": "translated",
+      "replacement_path": "replacements/EF_CHR_027_kasumi.ntft",
+      "review_status": "complete",
+      "replacement_sha256": "cedf554bb4386f7f64106c87ea19fd3d3acb6b6777f02b36b7341da502560f61",
+      "scope_origin": "battle_technique_textures"
+    },
+    {
+      "id": "nitrofs:EF_CHR_028_yuri.ntft",
+      "path": "EF_CHR_028_yuri.ntft",
+      "file_id": 133,
+      "category": "effect",
+      "asset_kind": "nitro_raw_texture_4bpp",
+      "source_size": 2048,
+      "source_sha256": "4203a590c1e62c3e8366975a44f5ae5b3a6b6a706023d115bb540b3067aa1d01",
+      "prior_target_size": null,
+      "prior_target_sha256": null,
+      "changed_byte_count": null,
+      "changed_run_count": null,
+      "first_changed_offset": null,
+      "last_changed_offset": null,
+      "extraction_status": "pending",
+      "translation_status": "translated",
+      "replacement_path": "replacements/EF_CHR_028_yuri.ntft",
+      "review_status": "complete",
+      "replacement_sha256": "bf013f2e10873c5b3e112087ed3773a5e91afafb9209e3dc0ac9261b38717205",
+      "scope_origin": "battle_technique_textures"
     }
   ]
 }

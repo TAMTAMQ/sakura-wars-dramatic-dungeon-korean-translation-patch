@@ -864,7 +864,7 @@
       },
       "source_text": "了解!!",
       "source_hex": "97b989f02121",
-      "korean_text": "알겠다!",
+      "korean_text": "알겠습니다!",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""
@@ -924,7 +924,7 @@
       },
       "source_text": "了解です!!",
       "source_hex": "97b989f082c582b72121",
-      "korean_text": "알겠어요!!",
+      "korean_text": "네, 알겠어요!",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""

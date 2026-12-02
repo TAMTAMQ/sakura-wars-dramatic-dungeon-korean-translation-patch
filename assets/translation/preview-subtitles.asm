@@ -1,7 +1,7 @@
 ; ARM946E-S / ARMv5TE. Entered by the ARM9 audio update's Thumb BL.
 ; All overwritten instructions and literal words are assembled from source.
 .nds
-.create "payload.bin", 0x023D0000
+.create "payload.bin", 0x023C0000
 .thumb
 entry:
     bx pc
@@ -96,8 +96,13 @@ already_active:
     cmp r0, r7
     beq enable_video
     str r7, [r4, 4]
-    ldr r0, =panel_data
-    add r0, r0, r7, lsl 11
+    ldr r0, =panel_offsets
+    ldr r0, [r0, r7, lsl 2]
+    ldr r1, =panel_data
+    add r0, r0, r1
+    ldr r1, =panel_scratch
+    bl unpack_panel
+    ldr r0, =panel_scratch
     ldr r1, =0x06200020
     mov r2, 2048
 expand_byte:
@@ -243,9 +248,82 @@ fill_words:
     subs r2, r2, 4
     bne fill_words
     bx lr
+unpack_panel:
+    push {r4-r8,lr}
+    add r0, r0, 4
+    mov r2, 0
+unpack_flags:
+    ldrb r4, [r0], 1
+    mov r5, 128
+unpack_token:
+    tst r4, r5
+    beq unpack_literal
+    ldrb r6, [r0], 1
+    ldrb r7, [r0], 1
+    orr r6, r7, r6, lsl 8
+    mov r7, r6, lsr 12
+    add r7, r7, 3
+    bic r6, r6, 0xF000
+    add r6, r6, 1
+unpack_copy:
+    sub r8, r2, r6
+    ldrb r8, [r1, r8]
+    strb r8, [r1, r2]
+    add r2, r2, 1
+    subs r7, r7, 1
+    bne unpack_copy
+    b unpack_next
+unpack_literal:
+    ldrb r6, [r0], 1
+    strb r6, [r1, r2]
+    add r2, r2, 1
+unpack_next:
+    cmp r2, 2048
+    bge unpack_done
+    movs r5, r5, lsr 1
+    bne unpack_token
+    b unpack_flags
+unpack_done:
+    pop {r4-r8,pc}
 code_end:
     .pool
     .align 4
+    .thumb
+lips_result:
+    ; Called after native submission, with the result array in r0.
+    ; r6 is the native puzzle number. A submission must end with tile 1.
+    push {r4-r5,lr}
+    mov r4,r0
+    bl 0x02028500
+    cmp r6,8
+    bhs lips_done
+    cmp r0,2
+    blo lips_unsubmitted
+    sub r1,r0,1
+    lsl r1,r1,2
+    ldr r1,[r4,r1]
+    cmp r1,1
+    bne lips_unsubmitted
+    ldr r1,=lips_answers
+    lsl r2,r6,3
+    add r1,r1,r2
+    mov r0,0
+lips_copy:
+    ldrb r2,[r1,r0]
+    cmp r2,0
+    beq lips_done
+    stmia r4!,{r2}
+    add r0,1
+    b lips_copy
+lips_unsubmitted:
+    mov r0,0
+lips_done:
+    pop {r4-r5,pc}
+lips_code_end:
+    .pool
+    .align 4
+lips_answers:
+    .incbin "lips-answers.bin"
 active:
     .word 0, -1
 saved_regs:
@@ -261,8 +339,18 @@ cue_table:
 cue_table_end:
     .definelabel cue_count, (cue_table_end-cue_table)/16
 panel_data:
-    .incbin "panels.bin"
+    .incbin "panels-packed.bin"
+    .align 4
+panel_offsets:
+    .incbin "panel-offsets.bin"
+panel_scratch:
+    .fill 2048
 payload_end:
+.close
+
+.create "lips-result.bin", 0x020E6480
+.thumb
+    bl lips_result
 .close
 
 .create "hook.bin", 0x0200B660
@@ -270,7 +358,7 @@ payload_end:
     bl entry
 .close
 
-; OS_GetInitArenaHi(Main): reserve 64 KiB immediately below the original end.
+; OS_GetInitArenaHi(Main): share 128 KiB with the Hangul IME below the original end.
 .create "arena.bin", 0x0211ECEC
-    .word 0x023D0000
+    .word 0x023C0000
 .close

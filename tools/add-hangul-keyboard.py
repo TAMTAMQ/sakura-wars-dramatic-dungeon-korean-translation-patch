@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the name-entry kana keyboard into a fixed Hangul syllable keyboard.
+"""Prepare Hangul/jamo strings for the native name-entry keyboard.
 
 Every key draws and inserts the 4-byte ARM9 string its layout cell points to,
 so translating those strings replaces both what a key shows and what it types.
@@ -7,6 +7,8 @@ The ゛/゜ cells are conversion keys (type 0x0E/0x0F); they become ordinary
 insert keys (type 0x10) so they type their own syllable instead of converting
 the previous one through the dakuten table.
 
+The integrated IME builder supplies the final ordered jamo layout and removes
+the preset-syllable page. These records also keep the intermediate ROM legible.
 The kana strings are referenced only by the keyboard and its conversion
 tables; the digits are shared with the friend-code pad and stay as they are.
 """
@@ -20,19 +22,38 @@ from pathlib import Path
 
 RAM = 0x02000000
 
-# Hiragana page → "한글1": open syllables in the kana grid's a/i/u/e/o order.
+# Intermediate hiragana strings: basic consonants/vowels followed by legacy keys.
 PAGE1 = dict(zip(
     "あいうえおはひふへほかきくけこまみむめもさしすせそやゆよたちつてとらりるれろなにぬねのわをん゛゜ぁぃぅぇぉゃゅょっ",
-    "아이우에오하히후해호가기구게고마미무메모사시수세소야유요다디두데도라리루레로나니누네노와위의바파자지주제조어여서애",
+    "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ가나다라마바사아자차카타파하김이박",
 ))
-# Katakana page → "한글2": aspirated syllables, then syllables with a final
-# consonant that names need. ゛/゜ point at one string each, so both pages
-# show page 1's syllables there.
+# Intermediate katakana strings. The final IME layout does not expose presets.
 PAGE2 = dict(zip(
     "アイウエオハヒフヘホカキクケコマミムメモサシスセソヤユヨタチツテトラリルレロナニヌネノワヲンァィゥェォャュョッ",
-    "카키쿠케코타토츠치차김박최정강민준영은현성진연상원훈석철동경혜선용환명한윤범형인순숙남송신권장임안홍전문양손일",
+    "그글최느드락란럼뢰류르를멜밀버벨블비선솔슈스신싱안알얼왕인일잇잔장종죠즈쳇츠치정칸코쿠크클키민토트티패폰프플홍",
 ))
-LABELS = {"かな ": "한글1 ", "カナ ": "한글2 "}
+CHARACTER_NAMES = (
+    "타카무라 츠바키|이홍란|쿠죠 스바루|왕 싱즈|로벨리아|잔느|다이아나|"
+    "아이리스|코쿠리코|사지타|제미니|오오가미 이치로|카야마 유이치|"
+    "사카키바라 유리|요시노 안리|요네다 잇키|사코미즈 노리미치|"
+    "오카 키쿠노조|오오타 오노히코|글리신|리카리타|라쳇|그란 마|"
+    "타이가 신지로|칸자키 스미레|키리시마 칸나|키타오지 하나비|"
+    "후지에다 카에데|후지이 카스미|세이류인 코토네|멜 레종|장 레오|"
+    "신구지 사쿠라|솔레타 오리히메|시 카프리스|마리아 타치바나|잔다르크|"
+    "다이아나 카프리스|플럼 스패니얼|로벨리아 카를리니|제미니 선라이즈|"
+    "리카리타 아리에스|이자벨 라일락|에리카 폰티느|사지타 와인버그|"
+    "라쳇 알타이르|마이클 서니사이드|레니 밀히슈트라세|글리신 블뢰메르"
+).split("|")
+
+
+def validate_name_coverage() -> None:
+    available = set(PAGE1.values()) | set(PAGE2.values())
+    missing = set("ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ") - available
+    if missing:
+        raise ValueError(f"character-name syllables missing: {''.join(sorted(missing))}")
+    if len(PAGE1) != 57 or len(PAGE2) != 55 or len(available) != 112:
+        raise ValueError("keyboard must have 112 distinct syllables")
+LABELS = {"かな ": "한글 ", "カナ ": "한글 "}
 
 KEY_STRINGS = (0x155A08, 0x155DA8)
 LAYOUT_TABLES = (0x155E08, 0x157900)
@@ -50,6 +71,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    validate_name_coverage()
     rom = args.source.read_bytes()
     arm9_offset, _entry, _ram, arm9_size = struct.unpack_from("<4I", rom, 0x20)
     arm9 = rom[arm9_offset : arm9_offset + arm9_size]

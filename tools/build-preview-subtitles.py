@@ -2,7 +2,7 @@
 
 ARM9 stays at its original card offset. Later ROM extents move together; every
 FAT payload is checked byte for byte after relocation. The payload lives in a
-64 KiB reservation made through the SDK's Main arena high boundary.
+128 KiB reservation shared with the Hangul IME through the SDK's Main arena high boundary.
 """
 from __future__ import annotations
 
@@ -17,9 +17,10 @@ from pathlib import Path
 
 import capstone
 from PIL import Image, ImageDraw, ImageFont
+from lz10 import compress_glyphs, unpack_glyphs
 
 ROOT = Path(__file__).resolve().parents[1]
-LOAD = 0x023D0000
+LOAD = 0x023C0000
 BASE = 0x02000000
 HOOK = 0x0200B660
 ARENA = 0x0211ECEC
@@ -43,11 +44,14 @@ def assemble(armips, source, folder, sym='symbols.txt'):
                    cwd=folder, check=True, capture_output=True, text=True)
 
 
-def verify_machine(armips, folder, payload, code_end, hook):
+def verify_machine(armips, folder, payload, symbols, hooks):
     """Decode every instruction, reassemble its decoded form and compare bytes."""
     groups = [(LOAD, payload[:4], capstone.CS_MODE_THUMB),
-              (LOAD+4, payload[4:code_end-LOAD], capstone.CS_MODE_ARM),
-              (HOOK, hook, capstone.CS_MODE_THUMB)]
+              (LOAD+4, payload[4:symbols['code_end']-LOAD], capstone.CS_MODE_ARM),
+              (symbols['lips_result'], payload[symbols['lips_result']-LOAD:symbols['lips_code_end']-LOAD],
+               capstone.CS_MODE_THUMB)]
+    groups.extend((address, replacement, capstone.CS_MODE_THUMB)
+                  for address, replacement in hooks)
     reports = []
     for k, (address, data, mode) in enumerate(groups):
         cs = capstone.Cs(capstone.CS_ARCH_ARM, mode)
@@ -57,10 +61,16 @@ def verify_machine(armips, folder, payload, code_end, hook):
         lines = []
         for ins in decoded:
             op = ins.op_str.replace('#', '')
+            mnemonic = ins.mnemonic
+            if mode == capstone.CS_MODE_THUMB:
+                if mnemonic == 'adds' and re.fullmatch(r'(r\d+), \1, .*', op) and ins.bytes[1] & 0xf8 == 0x30:
+                    op = op.split(', ', 1)[1]
+                mnemonic = {'adds':'add', 'subs':'sub', 'movs':'mov', 'lsls':'lsl',
+                            'stm':'stmia'}.get(mnemonic, mnemonic)
             for alias, register in (('sb','r9'), ('sl','r10'), ('fp','r11'), ('ip','r12')):
                 op = re.sub(r'\b'+alias+r'\b', register, op)
             # Capstone's branch syntax is a bare absolute address; armips accepts it.
-            lines.append(f'    {ins.mnemonic} {op}')
+            lines.append(f'    {mnemonic} {op}')
         name = f'roundtrip-{k}.bin'
         asm = folder / f'roundtrip-{k}.asm'
         asm.write_text('.nds\n.create "'+name+'", '+hex(address)+'\n'+
@@ -130,6 +140,13 @@ def make_panels(spec, folder):
     if voice_ids != {330, 331, 332, 333}:
         raise ValueError('all four previews are required')
     (folder/'panels.bin').write_bytes(panels)
+    packed=bytearray();offsets=[]
+    for at in range(0,len(panels),2048):
+        raw=bytes(panels[at:at+2048]);chunk=compress_glyphs(raw)
+        if unpack_glyphs(chunk)!=raw:raise ValueError('subtitle compression roundtrip failed')
+        offsets.append(len(packed));packed+=chunk
+    (folder/'panels-packed.bin').write_bytes(packed)
+    (folder/'panel-offsets.bin').write_bytes(struct.pack(f'<{len(offsets)}I',*offsets))
     (folder/'cues.bin').write_bytes(cues)
     sheet = Image.new('RGB', (512, math.ceil(index/2)*56), '#303030')
     sd = ImageDraw.Draw(sheet)
@@ -141,6 +158,26 @@ def make_panels(spec, folder):
     return index
 
 
+def make_lips_answers(folder):
+    spec = json.loads((ROOT/'assets/visual/lips-translation.json').read_text(encoding='utf-8'))
+    segment = json.loads((ROOT/'assets/translation/segments/arm9.json').read_text(encoding='utf-8'))
+    slots = {item['id']: item['korean_text'] for item in segment['records']}
+    answers = bytearray()
+    for index, record in enumerate(spec['records']):
+        slot_id = f'arm9@{0x157c24 + index * 0xec:08X}'
+        if record['slot_record_id'] != slot_id:
+            raise ValueError('LIPS records are out of native puzzle order')
+        tiles = slots[slot_id]
+        answer = record['korean_phrases'][0]
+        if len(tiles) != 8 or not 2 <= len(answer) <= 8 or answer[-1] != tiles[0]:
+            raise ValueError(f'invalid LIPS success phrase for {slot_id}')
+        entries = bytes(tiles.index(character, 1) + 1 for character in answer[:-1])
+        answers.extend(entries.ljust(8, b'\0'))
+    if len(answers) != 64:
+        raise ValueError('expected all eight LIPS puzzles')
+    (folder/'lips-answers.bin').write_bytes(answers)
+
+
 def build(source, rom, spec_path, armips, folder):
     original, before = source.read_bytes(), rom.read_bytes()
     if sha(original) != 'e6cafe64437080bf5474fa7f9cfec6568b2af7626b65c3ab0d27d30308cec7c4':
@@ -150,6 +187,7 @@ def build(source, rom, spec_path, armips, folder):
     folder.mkdir(parents=True, exist_ok=True)
     spec = json.loads(spec_path.read_text(encoding='utf-8'))
     count = make_panels(spec, folder)
+    make_lips_answers(folder)
     asm = ROOT/'assets/translation/preview-subtitles.asm'
     try:
         assemble(armips, asm, folder)
@@ -163,9 +201,11 @@ def build(source, rom, spec_path, armips, folder):
     payload = (folder/'payload.bin').read_bytes()
     hook = (folder/'hook.bin').read_bytes()
     arena = (folder/'arena.bin').read_bytes()
-    if not payload or len(payload) > 0x10000:
+    if not payload or len(payload) > 0x7000:
         raise ValueError('subtitle payload exceeds Main arena reservation')
-    machine = verify_machine(armips, folder, payload, symbols['code_end'], hook)
+    lips_result = (folder/'lips-result.bin').read_bytes()
+    machine = verify_machine(armips, folder, payload, symbols,
+                             [(HOOK, hook), (0x020e6480, lips_result)])
     off, _, base, size = struct.unpack_from('<4I', before, 0x20)
     src_off, _, src_base, src_size = struct.unpack_from('<4I', original, 0x20)
     if (off, base) != (src_off, src_base) or size not in (src_size, src_size+12):
@@ -175,8 +215,11 @@ def build(source, rom, spec_path, armips, folder):
     writes = []
     for name, address, expected, replacement in (
         ('audio-update-hook', HOOK, bytes.fromhex('fbf058ef'), hook),
+        ('lips-return-success-phrase', 0x020e6480, bytes.fromhex('42f73ef8'), lips_result),
         ('main-arena-reservation', ARENA, struct.pack('<I', 0x023E0000), arena)):
         at = address-base
+        if len(replacement) != len(expected):
+            raise ValueError(f'Expected Write length mismatch: {name}')
         if original_arm9[at:at+len(expected)] != expected or arm9[at:at+len(expected)] != expected:
             raise ValueError(f'Expected Write mismatch: {name}')
         arm9[at:at+len(replacement)] = replacement
@@ -237,7 +280,7 @@ def build(source, rom, spec_path, armips, folder):
         'font': spec['font'], 'font_sha256': sha((ROOT/spec['font']).read_bytes()),
         'assembler_sha256': sha(armips.read_bytes()),
         'payload_address': hex(LOAD), 'payload_bytes': len(payload),
-        'arena_reserved_bytes': 0x10000, 'arm9_bytes': len(arm9),
+        'arena_reserved_bytes': 0x20000, 'panel_storage': 'lz10-packed-2bpp', 'arm9_bytes': len(arm9),
         'extent_shift_bytes': delta, 'fat_files_preserved': fat_size//8,
         'expected_writes': writes, 'machine_roundtrip': machine,
         'unregistered_diff_check': True, 'symbols': {k:hex(v) for k,v in symbols.items()},

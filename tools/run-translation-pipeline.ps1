@@ -38,6 +38,8 @@ $buildStage = Join-Path $projectRoot 'work\build-stage.nds'
 $buildStageReport = Join-Path $projectRoot 'work\build-stage.report.json'
 $relocatedStage = Join-Path $projectRoot 'work\build-relocated.nds'
 $previewReport = Join-Path $projectRoot 'work\preview-subtitles\build-report.json'
+$previewStage = Join-Path $projectRoot 'work\build-preview.nds'
+$imeReport = Join-Path $projectRoot 'work\hangul-ime\build-report.json'
 if ([string]::IsNullOrWhiteSpace($Armips)) {
     $Armips = Join-Path $projectRoot '..\..\vendor\armips-v0.11.0\armips.exe'
 }
@@ -232,12 +234,24 @@ if ($Mode -in @('Build', 'All')) {
     if ($relocationVerification.finding_count -ne 0) {
         throw "String relocation verification failed; final ROM was not written"
     }
+    Invoke-Python @(
+        (Join-Path $PSScriptRoot 'verify-name-keyboard.py'),
+        '--rom', $relocatedStage, '--build-report', $buildStageReport,
+        '--segment', (Join-Path $projectRoot 'assets\translation\segments\arm9.json'),
+        '--report', (Join-Path $projectRoot 'work\name-keyboard-verification.json')
+    )
 
     Invoke-Python @(
         (Join-Path $PSScriptRoot 'build-preview-subtitles.py'),
-        '--source', $Source, '--rom', $relocatedStage, '--output', $Output,
+        '--source', $Source, '--rom', $relocatedStage, '--output', $previewStage,
         '--report', $previewReport, '--armips', $Armips,
         '--work-root', (Join-Path $projectRoot 'work\preview-subtitles\build')
+    )
+    Invoke-Python @(
+        (Join-Path $PSScriptRoot 'build-hangul-ime.py'),
+        '--source', $Source, '--rom', $previewStage, '--output', $Output,
+        '--build-report', $buildStageReport, '--report', $imeReport,
+        '--armips', $Armips, '--work-root', (Join-Path $projectRoot 'work\hangul-ime\build')
     )
 
     Invoke-Python @(
@@ -245,6 +259,7 @@ if ($Mode -in @('Build', 'All')) {
         '--build-report', $buildStageReport, '--relocation-report', $relocationReport,
         '--relocation-verify-report', $relocationVerifyReport,
         '--preview-subtitles-report', $previewReport,
+        '--hangul-ime-report', $imeReport,
         '--rom', $Output, '--output', $report
     )
 

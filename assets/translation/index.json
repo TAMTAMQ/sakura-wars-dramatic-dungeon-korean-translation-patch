@@ -16,7 +16,7 @@
       "path": "segments/arm9.json",
       "region": "arm9",
       "record_count": 4879,
-      "sha256": "1d46730864cad4b38c8e64348969af905d0c3259c282b29252b88b1037711d1f"
+      "sha256": "897479c2334e2aae9a187319a3807355f7e9aab037493d67368c823804cb6ba3"
     },
     {
       "path": "segments/campdata.json",
@@ -28,7 +28,7 @@
       "path": "segments/citr.json",
       "region": "text/CITR.DAT",
       "record_count": 6751,
-      "sha256": "1cafb7cf0594572e4bb1d078761f6d858b9c23693cef8ba438f448eed8a13de6"
+      "sha256": "b55d388f065eddfb598c02b6847dcee81dd3e7343989ac2114f922b0f29dbd70"
     },
     {
       "path": "segments/overlay-01.json",
@@ -166,25 +166,25 @@
       "path": "segments/overlay-23.json",
       "region": "arm9-overlay:23",
       "record_count": 434,
-      "sha256": "249a73d01b33c2e862be4d811d96fa38aa44597ed1606b04620cb4564af825aa"
+      "sha256": "fcf0e02dcac967f524473e0ffc16cb1dd93d31de0c2703afd5d5764dd1d4c650"
     },
     {
       "path": "segments/overlay-24.json",
       "region": "arm9-overlay:24",
       "record_count": 451,
-      "sha256": "5c4b55621eea75a9d740288f92c4e10ddc64feff5e0901dbffe64df0186a1569"
+      "sha256": "d0710b3537c0fe6216f109bdbbeb63665e124eb99bb5a706735332ec2a17112d"
     },
     {
       "path": "segments/overlay-25.json",
       "region": "arm9-overlay:25",
       "record_count": 323,
-      "sha256": "da9d2e4006ae6bed332cbf5a3e54b90658014f8b881ac8ee8403c576e13cea92"
+      "sha256": "f0456a61a34c6e775e82be86c04264850502df6ac55c376bbca7cbcbf36fbccd"
     },
     {
       "path": "segments/overlay-26.json",
       "region": "arm9-overlay:26",
       "record_count": 503,
-      "sha256": "d171faa598064ea38c063d99b3fb1591f8b0d1b9ef0cdaed0f5d0a89fad8d83f"
+      "sha256": "638bc541dc9cd39fe7a80d7e384bbf4733b6511176c1f3058acf060b67f4a92d"
     },
     {
       "path": "segments/overlay-27.json",
@@ -226,7 +226,7 @@
       "path": "segments/overlay-33.json",
       "region": "arm9-overlay:33",
       "record_count": 575,
-      "sha256": "6d84f7a0f68b4329cb2eec07c13551eb6516756e2e4dba10716a4fb553008e9b"
+      "sha256": "96b7a25cfa566a8c352d504de4a38f8ca58a83bc23fb453a6bd6db79945551ad"
     },
     {
       "path": "segments/overlay-34.json",

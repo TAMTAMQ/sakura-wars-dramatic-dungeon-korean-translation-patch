@@ -1284,7 +1284,7 @@
       },
       "source_text": "……時は満ちました。",
       "source_hex": "816381638e9e82cd969e82bf82dc82b582bd8142",
-      "korean_text": "……때가 찼습니다.",
+      "korean_text": "……때가 되었습니다.",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""
@@ -1536,7 +1536,7 @@
       },
       "source_text": "人間の感傷は全て捨てました。",
       "source_hex": "906c8ad482cc8ab48f9d82cd915382c48ecc82c482dc82b582bd8142",
-      "korean_text": "인간의 감상은 전부 버렸어요",
+      "korean_text": "인간의 감정은 전부 버렸어요",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""

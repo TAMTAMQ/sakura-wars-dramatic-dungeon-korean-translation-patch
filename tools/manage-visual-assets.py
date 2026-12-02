@@ -70,7 +70,13 @@ def validate(args: argparse.Namespace) -> dict:
         if not replacement.is_relative_to(root):
             raise ValueError(f"visual replacement escapes asset root: {record['id']}")
         payload = replacement.read_bytes()
-        if len(payload) != int(record["source_size"]):
+        expected_size = int(record["source_size"])
+        if "editable_byte_range" in record:
+            first, end = record["editable_byte_range"]
+            if not 0 <= first < end <= expected_size:
+                raise ValueError(f"invalid visual edit range: {record['id']}")
+            expected_size = end - first
+        if len(payload) != expected_size:
             raise ValueError(f"visual replacement size mismatch: {record['id']}")
         if record.get("replacement_sha256") and sha256(payload) != record["replacement_sha256"]:
             raise ValueError(f"visual replacement hash mismatch: {record['id']}")

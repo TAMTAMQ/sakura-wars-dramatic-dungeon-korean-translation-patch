@@ -2076,7 +2076,7 @@
       },
       "source_text": "くそっ！　このアタシが",
       "source_hex": "82ad82bb82c18149814082b182cc8341835e835682aa",
-      "korean_text": "젠장!　이 내가",
+      "korean_text": "젠장!　내가",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""
@@ -2280,7 +2280,7 @@
       },
       "source_text": "アタシは肩たたき機じゃない。",
       "source_hex": "8341835e835682cd8ca882bd82bd82ab8b4082b682e182c882a28142",
-      "korean_text": "난 어깨안마기가 아니야.",
+      "korean_text": "난 어깨 마사지기가 아니야.",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""
@@ -2376,7 +2376,7 @@
       },
       "source_text": "かたたたきき……かな？",
       "source_hex": "82a982bd82bd82bd82ab82ab8163816382a982c88148",
-      "korean_text": "어깨안마기……인가?",
+      "korean_text": "어깨 마사지기……인가?",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""
@@ -2400,7 +2400,7 @@
       },
       "source_text": "肩たたき機じゃない、ですね！",
       "source_hex": "8ca882bd82bd82ab8b4082b682e182c882a2814182c582b782cb8149",
-      "korean_text": "어깨안마기가 아니라고요!",
+      "korean_text": "어깨 마사지기가 아니라고요!",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""
@@ -3564,7 +3564,7 @@
       },
       "source_text": "了解!!",
       "source_hex": "97b989f02121",
-      "korean_text": "알겠어!",
+      "korean_text": "알겠습니다!",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""
@@ -3624,7 +3624,7 @@
       },
       "source_text": "了解です!!",
       "source_hex": "97b989f082c582b72121",
-      "korean_text": "알겠어요!!",
+      "korean_text": "네, 알겠어요!",
       "apply_translation": true,
       "review_status": "cross_review_required",
       "note": ""

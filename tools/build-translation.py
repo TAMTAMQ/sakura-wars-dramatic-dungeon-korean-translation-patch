@@ -158,8 +158,22 @@ def control_arguments(raw: bytes) -> list[int]:
 
 
 def allocate_codes(characters: list[str], used: set[bytes]) -> dict[str, bytes]:
-    pool = FONT_BUILD.valid_custom_codes(bytes.fromhex("889f"), used)
-    return {character: next(pool) for character in characters}
+    # Preserve v0.4 codes, including characters stored in player nicknames.
+    frozen_path = Path(__file__).resolve().parents[1] / 'assets/fonts/code-map-v0.4.json'
+    frozen = json.loads(frozen_path.read_text(encoding='utf-8'))['mapping']
+    result = {character: bytes.fromhex(code) for character, code in frozen.items()}
+    if len(set(result.values())) != len(result) or set(result.values()) & used:
+        raise ValueError('frozen glyph codes collide with source or each other')
+    ime_path = frozen_path.with_name('code-map-hangul-ime.json')
+    ime_codes = {character: bytes.fromhex(code) for character, code in
+                 json.loads(ime_path.read_text(encoding='utf-8'))['mapping'].items()}
+    if any(ime_codes.get(c) != code for c,code in result.items()):
+        raise ValueError('IME glyph allocation changed a v0.4 code')
+    pool = FONT_BUILD.valid_custom_codes(bytes.fromhex("889f"), used | set(ime_codes.values()))
+    for character in characters:
+        if character not in result:
+            result[character] = ime_codes[character] if character in ime_codes else next(pool)
+    return result
 
 
 def encode_translation(text: str, mapping: dict[str, bytes]) -> bytes:
@@ -298,10 +312,15 @@ def main() -> None:
         if not replacement_path.is_relative_to(visual_root):
             raise ValueError(f"visual replacement escapes asset root: {record['id']}")
         replacement = replacement_path.read_bytes()
-        if len(replacement) != item_size(source_item):
-            raise ValueError(f"visual replacement size mismatch: {record['id']}")
         if record.get("replacement_sha256") and sha256(replacement) != record["replacement_sha256"]:
             raise ValueError(f"visual replacement hash mismatch: {record['id']}")
+        if "editable_byte_range" in record:
+            first, end = record["editable_byte_range"]
+            if not 0 <= first < end <= len(source_asset) or len(replacement) != end - first:
+                raise ValueError(f"invalid visual edit range: {record['id']}")
+            replacement = source_asset[:first] + replacement + source_asset[end:]
+        if len(replacement) != item_size(source_item):
+            raise ValueError(f"visual replacement size mismatch: {record['id']}")
         if record['path'] == 'cpk/faCpkData.cpk':
             raw_plan = json.loads((visual_root / 'cpk-raw-texture-translation.json').read_text(encoding='utf-8'))
             raw_texture_readbacks = verify_container(source_asset, replacement, raw_plan,

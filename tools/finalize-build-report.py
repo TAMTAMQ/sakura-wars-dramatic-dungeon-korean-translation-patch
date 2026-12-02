@@ -15,6 +15,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--relocation-report", type=Path, required=True)
     parser.add_argument("--relocation-verify-report", type=Path, required=True)
     parser.add_argument("--preview-subtitles-report", type=Path)
+    parser.add_argument("--hangul-ime-report", type=Path)
     parser.add_argument("--rom", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     return parser.parse_args()
@@ -53,6 +54,12 @@ def main() -> None:
         if not preview['ok'] or preview['input_sha256'] != expected_final:
             raise ValueError('preview subtitles input does not match relocation output')
         expected_final = preview['output_sha256']
+    ime = None
+    if args.hangul_ime_report:
+        ime = json.loads(args.hangul_ime_report.read_text(encoding='utf-8'))
+        if not ime['ok'] or ime['input_sha256'] != expected_final:
+            raise ValueError('Hangul IME input does not match preview output')
+        expected_final = ime['output_sha256']
     if final_hash != expected_final:
         raise ValueError("final ROM hash does not match relocation output")
 
@@ -68,6 +75,14 @@ def main() -> None:
         build['preview_subtitles'] = preview
         build['status'] = 'development_translation_pipeline_with_preview_subtitles'
         build['layout_note'] = 'Base build and string relocation offsets refer to the intermediate ROM; final FAT extents shift by preview_subtitles.extent_shift_bytes.'
+    if ime:
+        build['hangul_ime'] = ime
+        build['status'] = 'development_translation_pipeline_with_hangul_ime'
+        build['custom_mapping'] = ime['custom_mapping']
+        build['custom_glyph_count'] = len(ime['custom_mapping'])
+        build['font_record_count'] = ime['font_records']
+        build['font_extent_record_capacity'] = ime['font_extent_record_capacity']
+        build['layout_note'] += ' Hangul IME adds its extent shift; the resident font retains its original extent size.'
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = args.output.with_suffix(args.output.suffix + ".tmp")
